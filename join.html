@@ -1,0 +1,91 @@
+<!-- templates/join.html -->
+{% extends "base.html" %}
+{% block title %}Join Quiz - Quizify{% endblock %}
+{% block content %}
+<style>
+    @keyframes slideInUp {
+        from {
+            opacity: 0;
+            transform: translateY(50px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+    .join-hero {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 80px 0;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        animation: slideInUp 0.8s ease-out;
+    }
+    .join-hero h2 {
+        color: #ffffff;
+        font-weight: 300;
+        margin-bottom: 20px;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+    }
+    .form-control {
+        border-radius: 25px;
+        border: 2px solid #e9ecef;
+        padding: 15px 20px;
+        font-size: 1.2rem;
+        text-align: center;
+        transition: border-color 0.3s ease, transform 0.3s ease;
+    }
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        transform: scale(1.02);
+    }
+    .btn-success {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 25px;
+        padding: 15px 40px;
+        font-weight: 500;
+        font-size: 1.1rem;
+        transition: transform 0.3s ease;
+        width: 100%;
+    }
+    .btn-success:hover {
+        transform: translateY(-2px) scale(1.05);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        animation: pulse 0.6s ease;
+    }
+    .placeholder-text {
+        color: #999;
+        font-style: italic;
+    }
+</style>
+<div class="join-hero">
+    <h2>Join a Quiz</h2>
+    <p class="lead mb-4" style="color: #ffffff;">Enter the game PIN to get started!</p>
+</div>
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <form action="{{ url_for('game_lobby', pin='') }}" method="GET" id="pin-form">
+            <div class="mb-4">
+                <label class="form-label d-block mb-3" style="font-size: 1.1rem; color: #667eea; font-weight: bold;">Enter Game PIN</label>
+                <input type="text" name="pin" id="pin-input" class="form-control" placeholder="e.g., ABC123" required>
+            </div>
+            <button type="submit" class="btn btn-success btn-lg">Join Game</button>
+        </form>
+    </div>
+</div>
+<script>
+document.getElementById('pin-form').onsubmit = (e) => {
+    const pin = document.getElementById('pin-input').value.toUpperCase();
+    window.location.href = `/game/${pin}`;
+    return false;
+};
+</script>
+{% endblock %}

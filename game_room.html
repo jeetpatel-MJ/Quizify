@@ -1,0 +1,290 @@
+<!-- templates/game_room.html -->
+{% extends "base.html" %}
+{% block title %}Game Room - Quizify{% endblock %}
+{% block content %}
+<style>
+    @keyframes slideInDown {
+        from {
+            opacity: 0;
+            transform: translateY(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+        20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+    @keyframes heartbeat {
+        0% { transform: scale(1); }
+        14% { transform: scale(1.3); }
+        28% { transform: scale(1); }
+        42% { transform: scale(1.3); }
+        70% { transform: scale(1); }
+    }
+    .game-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 20px;
+        text-align: center;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        animation: slideInDown 0.6s ease-out;
+    }
+    #score {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #ffffff;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        animation: heartbeat 1.5s ease-in-out infinite;
+    }
+    #waiting {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        padding: 40px;
+        border-radius: 15px;
+        text-align: center;
+        font-size: 1.2rem;
+        color: #666;
+        animation: slideInDown 0.8s ease-out;
+    }
+    #question-container {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.1);
+        margin-bottom: 20px;
+        animation: slideInDown 0.6s ease-out;
+        overflow: visible;
+    }
+    #question-text {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 30px;
+        text-align: center;
+        animation: fadeIn 0.5s ease-out;
+    }
+    #options button {
+        width: 100%;
+        margin-bottom: 10px;
+        padding: 15px;
+        border-radius: 10px;
+        border: none;
+        font-size: 1.1rem;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        color: #333;
+        position: relative;
+        z-index: 1;
+    }
+    #options button:hover:not(:disabled) {
+        transform: translateY(-2px) scale(1.02);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        animation: shake 0.5s ease;
+        z-index: 2;
+    }
+    #options button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+    #timer {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #dc3545;
+        text-align: center;
+        margin-top: 20px;
+        padding: 10px;
+        background: #fff3cd;
+        border-radius: 10px;
+        animation: pulse 1s infinite;
+    }
+    #results {
+        background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+        padding: 30px;
+        border-radius: 15px;
+        text-align: center;
+        animation: slideInDown 0.8s ease-out;
+    }
+    #leaderboard div {
+        font-size: 1.2rem;
+        margin-bottom: 10px;
+        color: #1e40af;
+        font-weight: 500;
+        transition: transform 0.3s ease;
+        position: relative;
+        z-index: 1;
+    }
+    #leaderboard div:hover {
+        transform: scale(1.05);
+        z-index: 2;
+    }
+    #error {
+        background: #fee2e2;
+        color: #dc2626;
+        border: 1px solid #fecaca;
+        border-radius: 10px;
+        padding: 15px;
+        margin-top: 10px;
+        animation: shake 0.5s ease;
+    }
+</style>
+<div class="game-header">
+    <h2>Game Room - {{ participant.nickname }}</h2>
+    <p>Score: <span id="score">{{ participant.score }}</span></p>
+</div>
+<div id="waiting" class="alert alert-info">
+    <div class="d-flex align-items-center justify-content-center">
+        <div class="spinner-border me-3 text-primary" role="status" style="width: 2rem; height: 2rem;"></div>
+        Waiting for host to start the quiz...
+    </div>
+</div>
+<div id="question-container" style="display:none;">
+    <h4 id="question-text"></h4>
+    <div id="options" class="row justify-content-center"></div>
+    <div id="timer">Time: 0s</div>
+</div>
+<div id="results" style="display:none;">
+    <h4 class="text-primary mb-4">Quiz Complete! 🎉</h4>
+    <div id="leaderboard"></div>
+</div>
+<div id="error" style="display:none;"></div>
+
+<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+<script>
+const socket = io();
+const pin = '{{ pin }}';
+const participantId = {{ participant.id }};
+let countdown = null; // Initialize countdown as null
+
+// Join the game room
+socket.emit('join_game', { pin: pin });
+
+// Handle connection errors
+socket.on('connect_error', (error) => {
+    document.getElementById('error').textContent = 'Connection error: ' + error.message;
+    document.getElementById('error').style.display = 'block';
+});
+
+// Handle quiz started
+socket.on('quiz_started', (data) => {
+    document.getElementById('waiting').style.display = 'none';
+    document.getElementById('question-container').style.display = 'block';
+    document.getElementById('error').style.display = 'none';
+});
+
+// Update score
+socket.on('score_update', (data) => {
+    if (data.participant_id === participantId) {
+        document.getElementById('score').textContent = data.score;
+        document.getElementById('score').style.animation = 'heartbeat 0.5s ease-in-out';
+        setTimeout(() => {
+            document.getElementById('score').style.animation = 'heartbeat 1.5s ease-in-out infinite';
+        }, 500);
+    }
+});
+
+// Handle next question
+socket.on('next_question', (data) => {
+    // Clear any existing timer
+    if (countdown) {
+        clearInterval(countdown);
+    }
+    document.getElementById('waiting').style.display = 'none';
+    document.getElementById('question-container').style.display = 'block';
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('error').style.display = 'none';
+
+    // Update question and options
+    document.getElementById('question-text').textContent = data.question;
+    const optionsDiv = document.getElementById('options');
+    optionsDiv.innerHTML = data.options.map((opt, idx) => `
+        <div class="col-md-6 col-lg-3 mb-3">
+            <button class="btn btn-outline-primary m-2 w-100" onclick="submitAnswer(${opt.id})" id="option-${opt.id}">
+                ${String.fromCharCode(65 + idx)}. ${opt.text}
+            </button>
+        </div>
+    `).join('');
+
+    // Start timer
+    let timeLeft = Math.max(0, Math.floor(data.time_limit)); // Ensure non-negative
+    document.getElementById('timer').textContent = `Time: ${timeLeft}s`;
+    countdown = setInterval(() => {
+        timeLeft--;
+        document.getElementById('timer').textContent = `Time: ${timeLeft}s`;
+        if (timeLeft <= 0) {
+            clearInterval(countdown);
+            countdown = null;
+        }
+    }, 1000);
+});
+
+// Handle reveal answers
+socket.on('reveal_answers', (data) => {
+    if (countdown) {
+        clearInterval(countdown);
+        countdown = null;
+    }
+    const optionsDiv = document.getElementById('options');
+    let html = `<div class="mt-4 p-3" style="background: #dbeafe; border-radius: 10px; border-left: 4px solid #3b82f6;">
+        <p class="mb-0"><strong>Correct answer: </strong><span style="color: #3b82f6; font-weight: bold;">${data.correct}</span></p>
+    </div>`;
+    data.options.forEach((opt, idx) => {
+        const letter = String.fromCharCode(65 + idx);
+        const count = data.answers_count[opt.id] || 0;
+        const isCorrect = opt.text === data.correct;
+        const style = isCorrect ? 'color: #3b82f6; font-weight: bold;' : '';
+        html += `<div class="p-2 mt-2" style="background: white; border-radius: 8px; ${style}">
+            <span>${letter}. ${opt.text} - ${count} votes</span>
+        </div>`;
+    });
+    optionsDiv.innerHTML += html;
+    document.querySelectorAll('#options button').forEach(button => button.disabled = true);
+});
+
+// Handle quiz ended
+socket.on('quiz_ended', (data) => {
+    if (countdown) {
+        clearInterval(countdown);
+        countdown = null;
+    }
+    document.getElementById('waiting').style.display = 'none';
+    document.getElementById('question-container').style.display = 'none';
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('error').style.display = 'none';
+    const leaderboardDiv = document.getElementById('leaderboard');
+    leaderboardDiv.innerHTML = data.leaderboard.map((p, idx) => `
+        <div class="d-flex justify-content-between align-items-center p-2 mb-2" style="background: rgba(219, 234, 254, 0.8); border-radius: 8px;">
+            <span>${idx + 1}. ${p.nickname}</span>
+            <span style="font-weight: bold; color: #3b82f6;">${p.score} pts</span>
+        </div>
+    `).join('');
+});
+
+// Submit answer
+function submitAnswer(optionId) {
+    fetch('/submit_answer/' + participantId, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: `option_id=${optionId}`
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error('Failed to submit answer');
+        }
+        return response.json();
+    })
+    .catch(error => {
+        document.getElementById('error').textContent = 'Error submitting answer: ' + error.message;
+        document.getElementById('error').style.display = 'block';
+    });
+    document.getElementById(`option-${optionId}`).disabled = true;
+}
+</script>
+{% endblock %}

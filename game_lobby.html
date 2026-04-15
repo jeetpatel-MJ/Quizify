@@ -1,0 +1,84 @@
+<!-- templates/game_lobby.html -->
+{% extends "base.html" %}
+{% block title %}Game Lobby - Quizify{% endblock %}
+{% block content %}
+<style>
+    @keyframes bounceIn {
+        0% { transform: scale(0.3); opacity: 0; }
+        50% { transform: scale(1.05); }
+        70% { transform: scale(0.9); }
+        100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+    .lobby-hero {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 60px 0;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        animation: bounceIn 0.8s ease-out;
+    }
+    .pin-display {
+        font-size: 3rem;
+        font-weight: bold;
+        color: #ffffff;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 10px;
+        animation: pulse 2s infinite;
+    }
+    .form-control {
+        border-radius: 25px;
+        border: 2px solid #e9ecef;
+        padding: 12px 20px;
+        font-size: 1.1rem;
+        transition: border-color 0.3s ease, transform 0.3s ease;
+    }
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        transform: scale(1.02);
+    }
+    .btn-success {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 25px;
+        padding: 12px 30px;
+        font-weight: 500;
+        transition: transform 0.3s ease;
+        width: 100%;
+    }
+    .btn-success:hover {
+        transform: translateY(-2px) scale(1.05);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    .waiting-text {
+        font-size: 1.2rem;
+        color: #ffffff;
+        font-style: italic;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+    }
+</style>
+<div class="lobby-hero">
+    <h1 class="display-4 mb-3">Quiz Lobby</h1>
+    <div class="pin-display">PIN: {{ pin.upper() }}</div>
+    <p class="waiting-text">Waiting for host to start...</p>
+</div>
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <form method="POST" action="{{ url_for('submit_nickname', pin=pin) }}">
+            <div class="mb-4">
+                <label class="form-label text-center d-block mb-2" style="color: #667eea; font-weight: bold;">Enter Your Nickname</label>
+                <input type="text" name="nickname" class="form-control text-center" placeholder="Your awesome nickname..." required>
+            </div>
+            <button type="submit" class="btn btn-success btn-lg">Join Game</button>
+        </form>
+    </div>
+</div>
+
+<!-- Removed SocketIO script as join/quiz_started will be handled in game_room -->
+{% endblock %}

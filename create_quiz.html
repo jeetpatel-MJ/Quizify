@@ -1,0 +1,144 @@
+<!-- templates/create_quiz.html -->
+{% extends "base.html" %}
+{% block title %}Create Quiz - Quizify{% endblock %}
+{% block content %}
+<style>
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    @keyframes bounceIn {
+        0% { transform: scale(0.3); opacity: 0; }
+        50% { transform: scale(1.05); }
+        70% { transform: scale(0.9); }
+        100% { transform: scale(1); opacity: 1; }
+    }
+    .create-hero {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 40px 0;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        animation: fadeInUp 0.8s ease-out;
+    }
+    .question-card {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        margin-bottom: 20px;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.1);
+        transition: transform 0.3s ease;
+        animation: bounceIn 0.6s ease-out forwards;
+        opacity: 0;
+        animation-delay: 0.2s;
+    }
+    .question-card:nth-child(2) { animation-delay: 0.3s; }
+    .question-card:hover {
+        transform: translateY(-2px) scale(1.01);
+    }
+    .form-label {
+        font-weight: 600;
+        color: #333;
+    }
+    .form-control {
+        border-radius: 8px;
+        border: 2px solid #e9ecef;
+        padding: 10px 15px;
+        transition: border-color 0.3s ease, transform 0.3s ease;
+    }
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        transform: scale(1.02);
+    }
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 25px;
+        padding: 12px 30px;
+        font-weight: 500;
+        transition: transform 0.3s ease;
+    }
+    .btn-primary:hover {
+        transform: translateY(-2px) scale(1.05);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+</style>
+<h2 class="create-hero">
+    <span class="display-5">Create New Quiz</span>
+</h2>
+<form method="POST">
+    <div class="card mb-4 p-4" style="background: #f8f9fa; border-radius: 12px; animation: fadeInUp 0.6s ease-out;">
+        <div class="row">
+            <div class="col-md-6">
+                <label class="form-label">Quiz Title</label>
+                <input type="text" name="title" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Number of Questions</label>
+                <input type="number" name="num_questions" id="num_questions" class="form-control" min="1" max="10" value="5" required>
+            </div>
+        </div>
+    </div>
+    <div id="questions-container">
+        <!-- Questions will be dynamically added via JS -->
+    </div>
+    <button type="submit" class="btn btn-primary btn-lg">Create Quiz</button>
+</form>
+
+<script>
+document.getElementById('num_questions').addEventListener('change', function() {
+    const num = this.value;
+    const container = document.getElementById('questions-container');
+    container.innerHTML = '';
+    for (let i = 0; i < num; i++) {
+        container.innerHTML += `
+            <div class="question-card">
+                <h6 class="text-primary mb-3">Question ${i+1}</h6>
+                <div class="mb-3">
+                    <label class="form-label">Question Text</label>
+                    <input type="text" name="question_${i}" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Time Limit (seconds)</label>
+                    <input type="number" name="time_${i}" class="form-control" value="10" min="5" required>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Option A</label>
+                        <input type="text" name="opt1_${i}" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Option B</label>
+                        <input type="text" name="opt2_${i}" class="form-control" required>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Option C</label>
+                        <input type="text" name="opt3_${i}" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Option D</label>
+                        <input type="text" name="opt4_${i}" class="form-control" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Correct Option (1-4)</label>
+                    <input type="number" name="correct_${i}" class="form-control" min="1" max="4" required>
+                </div>
+            </div>
+        `;
+    }
+});
+document.getElementById('num_questions').dispatchEvent(new Event('change'));
+</script>
+{% endblock %}

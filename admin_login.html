@@ -1,0 +1,102 @@
+<!-- templates/admin_login.html -->
+{% extends "base.html" %}
+{% block title %}Admin Login - Quizify{% endblock %}
+{% block content %}
+<style>
+    @keyframes slideInLeft {
+        from {
+            opacity: 0;
+            transform: translateX(-50px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    @keyframes float {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-10px); }
+    }
+    .login-hero {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: slideInLeft 0.8s ease-out;
+    }
+    .login-card {
+        background: white;
+        border-radius: 20px;
+        padding: 40px;
+        box-shadow: 0 15px 35px rgba(102, 126, 234, 0.2);
+        width: 100%;
+        max-width: 400px;
+        text-align: center;
+        animation: float 3s ease-in-out infinite;
+    }
+    .login-card h2 {
+        color: #333;
+        margin-bottom: 30px;
+        font-weight: 300;
+    }
+    .form-control {
+        border-radius: 10px;
+        border: 2px solid #e9ecef;
+        padding: 12px 15px;
+        transition: border-color 0.3s ease, transform 0.3s ease;
+    }
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        transform: scale(1.02);
+    }
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 10px;
+        padding: 12px 30px;
+        font-weight: 500;
+        width: 100%;
+        transition: transform 0.3s ease;
+    }
+    .btn-primary:hover {
+        transform: translateY(-2px) scale(1.05);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    .register-link {
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.3s ease;
+    }
+    .register-link:hover {
+        color: #764ba2;
+        text-decoration: underline;
+    }
+    .divider {
+        border-top: 1px solid #e9ecef;
+        margin: 20px 0;
+        padding-top: 20px;
+    }
+</style>
+<div class="login-hero">
+    <div class="login-card">
+        <h2>Admin Login</h2>
+        <form method="POST">
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input type="text" name="username" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Login</button>
+        </form>
+        <div class="divider">
+            <a href="{{ url_for('admin_register') }}" class="register-link">Register</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

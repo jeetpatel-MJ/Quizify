@@ -1,0 +1,190 @@
+<!-- templates/host_room.html -->
+{% extends "base.html" %}
+{% block title %}Host Room - Quizify{% endblock %}
+{% block content %}
+<style>
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    @keyframes bounce {
+        0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+        40% { transform: translateY(-10px); }
+        60% { transform: translateY(-5px); }
+    }
+    .host-hero {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 40px 0;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        animation: fadeInUp 0.8s ease-out;
+    }
+    .pin-display {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #ffffff;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 10px;
+        animation: bounce 2s infinite;
+    }
+    #participants-list li {
+        background: white;
+        border-radius: 10px;
+        padding: 10px;
+        margin-bottom: 10px;
+        box-shadow: 0 2px 5px rgba(102, 126, 234, 0.1);
+        transition: transform 0.3s ease;
+        animation: fadeInUp 0.4s ease-out;
+        position: relative;
+        z-index: 1;
+    }
+    #participants-list li:hover {
+        transform: translateX(5px) scale(1.02);
+        z-index: 2;
+    }
+    .btn-custom {
+        border-radius: 25px;
+        padding: 12px 25px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        border: none;
+        animation: fadeInUp 0.5s ease-out;
+    }
+    .btn-success.btn-custom {
+        background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+    }
+    .btn-primary.btn-custom {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .btn-danger.btn-custom {
+        background: linear-gradient(135deg, #ef4444 0%, #f87171 100%);
+    }
+    .btn-custom:hover {
+        transform: translateY(-2px) scale(1.05);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    #status {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 20px;
+        font-weight: 500;
+        text-align: center;
+        transition: background-color 0.3s ease;
+        animation: fadeInUp 0.6s ease-out;
+    }
+    .participants-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.1);
+        margin-bottom: 20px;
+        animation: fadeInUp 0.7s ease-out;
+        overflow: visible;
+    }
+</style>
+<div class="host-hero">
+    <h1 class="display-5 mb-3">Hosting: {{ quiz.title }}</h1>
+    <div class="pin-display">Game PIN: {{ session.pin }}</div>
+    <p class="lead" style="color: #ffffff;">Share this PIN with players to join.</p>
+</div>
+<div class="row">
+    <div class="col-md-6">
+        <div class="participants-card">
+            <h4 id="participants-count">Participants (0)</h4>
+            <ul id="participants-list" class="list-unstyled"></ul>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div id="status" class="alert alert-info">Waiting to start...</div>
+        <div class="d-flex gap-3 justify-content-center mb-3">
+            <button id="start-quiz" class="btn btn-success btn-custom btn-lg">Start Quiz</button>
+        </div>
+        <div id="game-controls" style="display:none;" class="d-flex gap-3 justify-content-center">
+            <button id="next-question" class="btn btn-primary btn-custom btn-lg" disabled>Next Question</button>
+            <button id="end-quiz" class="btn btn-danger btn-custom btn-lg">End Quiz</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+<script>
+const socket = io();
+const pin = '{{ session.pin }}';
+
+// Join the host room
+socket.emit('join_game', { pin: pin });
+
+// Handle quiz state
+socket.on('quiz_started', (data) => {
+    document.getElementById('status').textContent = 'Quiz started: ' + data.quiz;
+    document.getElementById('status').className = 'alert alert-success';
+    document.getElementById('start-quiz').style.display = 'none';
+    document.getElementById('game-controls').style.display = 'flex';
+    document.getElementById('next-question').disabled = true; // Disable until first question
+});
+
+socket.on('next_question', (data) => {
+    document.getElementById('status').textContent = 'Current Question: ' + data.question;
+    document.getElementById('next-question').disabled = true; // Disable until reveal
+});
+
+socket.on('reveal_answers', (data) => {
+    document.getElementById('status').textContent = 'Revealing answers for: ' + data.correct;
+    document.getElementById('next-question').disabled = false; // Enable after reveal
+});
+
+socket.on('quiz_ended', (data) => {
+    document.getElementById('status').textContent = 'Quiz ended. Great job!';
+    document.getElementById('status').className = 'alert alert-success';
+    document.getElementById('game-controls').style.display = 'none';
+});
+
+// Handle buttons
+document.getElementById('start-quiz').onclick = () => {
+    socket.emit('start_quiz', { pin: pin });
+    document.getElementById('status').textContent = 'Starting quiz...';
+};
+
+document.getElementById('next-question').onclick = () => {
+    socket.emit('next_question_host', pin);
+    document.getElementById('next-question').disabled = true;
+    document.getElementById('status').textContent = 'Requesting next question...';
+};
+
+document.getElementById('end-quiz').onclick = () => {
+    socket.emit('end_quiz', { pin: pin });
+    document.getElementById('status').textContent = 'Ending quiz...';
+    document.getElementById('game-controls').style.display = 'none';
+};
+
+// Handle participant updates
+socket.on('participant_joined', (data) => {
+    const ul = document.getElementById('participants-list');
+    const li = document.createElement('li');
+    li.id = `p-${data.participant_id}`;
+    li.innerHTML = `<span class="badge bg-primary me-2">Joined</span>${data.nickname} - Score: ${data.score}`;
+    ul.appendChild(li);
+    document.getElementById('participants-count').textContent = `Participants (${ul.children.length})`;
+});
+
+socket.on('score_update', (data) => {
+    const li = document.getElementById(`p-${data.participant_id}`);
+    if (li) {
+        li.innerHTML = `<span class="badge bg-warning me-2">+1000</span>${data.nickname} - Score: ${data.score}`;
+        li.style.animation = 'bounce 0.6s ease';
+        setTimeout(() => {
+            li.innerHTML = `${data.nickname} - Score: ${data.score}`;
+        }, 2000);
+    }
+});
+</script>
+{% endblock %}

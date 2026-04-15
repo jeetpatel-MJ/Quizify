@@ -1,0 +1,162 @@
+<!-- templates/admin_dashboard.html -->
+{% extends "base.html" %}
+{% block content %}
+<style>
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+    @keyframes slideInLeft {
+        from {
+            opacity: 0;
+            transform: translateX(-50px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    @keyframes bounceIn {
+        0% { transform: scale(0.3); opacity: 0; }
+        50% { transform: scale(1.05); }
+        70% { transform: scale(0.9); }
+        100% { transform: scale(1); opacity: 1; }
+    }
+    .dashboard-hero {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 40px 0;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        animation: fadeInUp 0.8s ease-out;
+    }
+    .quiz-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        animation: bounceIn 0.8s ease-out forwards;
+        opacity: 0;
+        animation-delay: calc(var(--order) * 0.1s);
+        position: relative;
+        z-index: 1;
+        overflow: visible;
+    }
+    .quiz-card:nth-child(1) { --order: 1; }
+    .quiz-card:nth-child(2) { --order: 2; }
+    .quiz-card:nth-child(3) { --order: 3; }
+    .quiz-card:hover {
+        transform: translateY(-5px) rotate(1deg);
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        z-index: 2;
+    }
+    .quiz-title {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 15px;
+        transition: color 0.3s ease;
+    }
+    .quiz-card:hover .quiz-title {
+        color: #667eea;
+    }
+    .btn-custom {
+        border-radius: 25px;
+        padding: 10px 25px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        color: white;
+        animation: slideInLeft 0.6s ease-out;
+    }
+    .btn-custom:hover {
+        transform: scale(1.05) rotate(-1deg);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    .no-quizzes {
+        text-align: center;
+        color: #666;
+        font-style: italic;
+        padding: 40px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        animation: fadeInUp 0.8s ease-out;
+    }
+    .quizzes-row {
+        overflow: visible !important;
+        position: relative;
+    }
+    .quizzes-row .row,
+    .quizzes-row .col,
+    .quizzes-row .col-md-6,
+    .quizzes-row .col-lg-4 {
+        overflow: visible !important;
+        position: relative;
+    }
+    h3 {
+        animation: slideInLeft 0.6s ease-out;
+    }
+    .create-btn {
+        animation: bounceIn 0.8s ease-out;
+    }
+</style>
+<div class="dashboard-hero">
+    <h1 class="display-4">Welcome to Your Admin Dashboard</h1>
+    <p class="lead">Manage and create engaging quizzes for your audience.</p>
+</div>
+{% with messages = get_flashed_messages() %}
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+<div class="row">
+    <div class="col-md-12">
+        <a href="{{ url_for('create_quiz') }}" class="btn btn-lg btn-custom mb-4 create-btn">Create New Quiz</a>
+    </div>
+</div>
+<h3 class="mb-4">Your Quizzes</h3>
+{% if quizzes %}
+    <div class="quizzes-row">
+        <div class="row">
+            {% for quiz in quizzes %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="quiz-card">
+                        <div class="quiz-title">{{ quiz.title }}</div>
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('launch_quiz', quiz_id=quiz.id) }}" class="btn btn-sm btn-custom">Launch</a>
+                            <a href="{{ url_for('edit_quiz', quiz_id=quiz.id) }}" class="btn btn-secondary btn-sm btn-custom" style="background: #6c757d; color: white;">Edit</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% else %}
+    <div class="no-quizzes">
+        <h4>No quizzes created yet.</h4>
+        <p>Start by creating your first quiz!</p>
+        <a href="{{ url_for('create_quiz') }}" class="btn btn-custom">Create Now</a>
+    </div>
+{% endif %}
+{% endblock %}

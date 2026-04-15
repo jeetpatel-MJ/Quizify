@@ -1,0 +1,231 @@
+<!-- templates/edit_quiz.html -->
+{% extends "base.html" %}
+{% block title %}Edit Quiz - Quizify{% endblock %}
+{% block content %}
+<style>
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    @keyframes slideInLeft {
+        from {
+            opacity: 0;
+            transform: translateX(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    .quiz-hero {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 40px 0;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        animation: fadeInUp 0.8s ease-out;
+    }
+    .quiz-container {
+        max-width: 900px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.1);
+        animation: slideInLeft 0.6s ease-out;
+        overflow: visible;
+    }
+    .question-section {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        padding: 20px;
+        margin-bottom: 20px;
+        border-radius: 10px;
+        border-left: 4px solid #667eea;
+        transition: box-shadow 0.3s ease, transform 0.3s ease;
+        animation: fadeInUp 0.5s ease-out;
+        position: relative;
+        z-index: 1;
+    }
+    .question-section:hover {
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        transform: translateX(5px);
+        z-index: 2;
+    }
+    .question-section:nth-child(even) {
+        animation-delay: 0.2s;
+    }
+    .form-group label {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 8px;
+        display: block;
+    }
+    .form-control {
+        border-radius: 8px;
+        border: 2px solid #e9ecef;
+        padding: 10px 15px;
+        transition: border-color 0.3s ease, transform 0.3s ease;
+    }
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        transform: scale(1.02);
+    }
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 25px;
+        padding: 12px 30px;
+        font-weight: 500;
+        transition: transform 0.3s ease;
+    }
+    .btn-primary:hover {
+        transform: translateY(-2px) scale(1.05);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    .error {
+        color: #dc3545;
+        font-size: 14px;
+        display: none;
+        margin-top: 5px;
+    }
+    .option-inputs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    h2 {
+        color: white;
+        font-weight: 300;
+    }
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function() {
+        // Validate form before submission
+        $('form').submit(function(e) {
+            let isValid = true;
+            $('.error').hide();
+
+            // Check each question
+            $('input[name^="question_"]').each(function() {
+                let questionId = $(this).attr('name').replace('question_', '');
+                let questionText = $(this).val().trim();
+                let options = [
+                    $('#opt1_' + questionId).val().trim(),
+                    $('#opt2_' + questionId).val().trim(),
+                    $('#opt3_' + questionId).val().trim(),
+                    $('#opt4_' + questionId).val().trim()
+                ];
+                let correctIdx = parseInt($('#correct_' + questionId).val()) - 1;
+
+                if (!questionText) {
+                    $('#error_' + questionId).text('Question text is required.').show();
+                    isValid = false;
+                }
+                if (options.filter(opt => opt).length < 2) {
+                    $('#error_' + questionId).text('At least two options are required.').show();
+                    isValid = false;
+                }
+                if (correctIdx < 0 || correctIdx >= options.length || !options[correctIdx]) {
+                    $('#error_' + questionId).text('Invalid correct option.').show();
+                    isValid = false;
+                }
+            });
+
+            if (!isValid) {
+                e.preventDefault();
+            }
+        });
+
+        // Dynamic question count adjustment (optional enhancement)
+        $('#num_questions').change(function() {
+            let numQuestions = $(this).val();
+            let currentQuestions = $('.question-section').length;
+            if (numQuestions > currentQuestions) {
+                for (let i = currentQuestions; i < numQuestions; i++) {
+                    let newSection = `<div class="question-section">
+                        <h4 class="text-primary mb-3">Question ${i + 1}</h4>
+                        <div class="form-group">
+                            <label for="question_${i}">Question Text</label>
+                            <input type="text" class="form-control" id="question_${i}" name="question_${i}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="time_${i}">Time Limit (seconds)</label>
+                            <input type="number" class="form-control" id="time_${i}" name="time_${i}" value="30" min="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Options</label>
+                            <div class="option-inputs">
+                                <input type="text" class="form-control" name="opt1_${i}" id="opt1_${i}" placeholder="Option A" required>
+                                <input type="text" class="form-control" name="opt2_${i}" id="opt2_${i}" placeholder="Option B" required>
+                                <input type="text" class="form-control" name="opt3_${i}" id="opt3_${i}" placeholder="Option C" required>
+                                <input type="text" class="form-control" name="opt4_${i}" id="opt4_${i}" placeholder="Option D" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="correct_${i}">Correct Option (1-4)</label>
+                            <input type="number" class="form-control" id="correct_${i}" name="correct_${i}" value="1" min="1" max="4" required>
+                        </div>
+                        <div class="error" id="error_${i}"></div>
+                    </div>`;
+                    $('.question-section:last').after(newSection);
+                }
+            } else if (numQuestions < currentQuestions) {
+                $('.question-section:gt(' + (numQuestions - 1) + ')').remove();
+            }
+        });
+    });
+</script>
+<div class="quiz-hero">
+    <h2>Edit Quiz: {{ quiz.title }}</h2>
+</div>
+<div class="quiz-container">
+    <form method="POST">
+        <div class="form-group mb-4">
+            <label for="title">Quiz Title</label>
+            <input type="text" class="form-control" id="title" name="title" value="{{ quiz.title }}" required>
+        </div>
+        <div class="form-group mb-4">
+            <label for="num_questions">Number of Questions</label>
+            <input type="number" class="form-control" id="num_questions" name="num_questions" value="{{ quiz.questions|length }}" min="1" required>
+        </div>
+        {% for i in range(quiz.questions|length) %}
+        <div class="question-section">
+            <h4 class="text-primary mb-3">Question {{ i + 1 }}</h4>
+            <div class="form-group mb-3">
+                <label for="question_{{ i }}">Question Text</label>
+                <input type="text" class="form-control" id="question_{{ i }}" name="question_{{ i }}" value="{{ quiz.questions[i].text }}" required>
+            </div>
+            <div class="form-group mb-3">
+                <label for="time_{{ i }}">Time Limit (seconds)</label>
+                <input type="number" class="form-control" id="time_{{ i }}" name="time_{{ i }}" value="{{ quiz.questions[i].time_limit }}" min="1" required>
+            </div>
+            <div class="form-group mb-3">
+                <label>Options</label>
+                <div class="option-inputs">
+                    <input type="text" class="form-control" name="opt1_{{ i }}" id="opt1_{{ i }}" value="{{ quiz.questions[i].options[0].text if quiz.questions[i].options|length > 0 else '' }}" placeholder="Option A" required>
+                    <input type="text" class="form-control" name="opt2_{{ i }}" id="opt2_{{ i }}" value="{{ quiz.questions[i].options[1].text if quiz.questions[i].options|length > 1 else '' }}" placeholder="Option B" required>
+                    <input type="text" class="form-control" name="opt3_{{ i }}" id="opt3_{{ i }}" value="{{ quiz.questions[i].options[2].text if quiz.questions[i].options|length > 2 else '' }}" placeholder="Option C" required>
+                    <input type="text" class="form-control" name="opt4_{{ i }}" id="opt4_{{ i }}" value="{{ quiz.questions[i].options[3].text if quiz.questions[i].options|length > 3 else '' }}" placeholder="Option D" required>
+                </div>
+            </div>
+            <div class="form-group mb-3">
+                <label for="correct_{{ i }}">Correct Option (1-4)</label>
+                <input type="number" class="form-control" id="correct_{{ i }}" name="correct_{{ i }}" value="{{ correct_indices[i] }}" min="1" max="4" required>
+            </div>
+            <div class="error" id="error_{{ i }}"></div>
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary btn-lg">Update Quiz</button>
+    </form>
+</div>
+{% endblock %}
